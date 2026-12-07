@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+# Third-party APKs used only for local study; never committed or redistributed.
+*.apk
+*.aab
+.taste-skill/

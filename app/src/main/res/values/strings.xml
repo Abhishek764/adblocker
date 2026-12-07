@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AdBlocker</string>
+    <string name="channel_name">Ad blocking</string>
+    <string name="notif_title">Protection is on</string>
+    <string name="notif_text">Blocking ads in every app</string>
+    <string name="notif_text_count">%1$d ads blocked since protection started</string>
+    <string name="stop">Turn off</string>
+    <string name="youtube_title">YouTube (ad-free)</string>
+    <string name="watch_ad_free">Watch ad-free</string>
+</resources>
