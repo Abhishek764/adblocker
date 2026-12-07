@@ -10,4 +10,8 @@ captures/
 # Third-party APKs used only for local study; never committed or redistributed.
 *.apk
 *.aab
+# Release signing secrets stay on this machine.
+keystore.properties
+*.jks
+*.keystore
 .taste-skill/

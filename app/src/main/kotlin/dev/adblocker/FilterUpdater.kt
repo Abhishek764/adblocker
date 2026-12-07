@@ -24,7 +24,7 @@ object FilterUpdater {
             for (list in FilterLists.ALL.filter { it.id in prefs.enabledLists }) {
                 progress("Downloading ${list.name}…")
                 try {
-                    download(list.url, FilterLists.file(ctx, list.id))
+                    download(ctx, list.url, FilterLists.file(ctx, list.id))
                     ok++
                 } catch (e: Exception) {
                     Log.w("FilterUpdater", "Failed ${list.url}", e)
@@ -43,10 +43,11 @@ object FilterUpdater {
         }
     }
 
-    private fun download(url: String, dest: File) {
+    private fun download(ctx: Context, url: String, dest: File) {
         dest.parentFile?.mkdirs()
         val tmp = File(dest.path + ".tmp")
         val conn = URL(url).openConnection() as HttpURLConnection
+        ExtraTrust.apply(ctx, conn)
         conn.connectTimeout = 15_000
         conn.readTimeout = 30_000
         conn.instanceFollowRedirects = true

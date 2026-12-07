@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark glass look everywhere; the window colour matches the app background so there's no flash. -->
+    <!-- Framework Material theme (Android 5.0+): no AppCompat needed. The window colour matches
+         the app background so there's no flash before the first frame. -->
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorPrimary">#2DD4BF</item>
+        <item name="android:colorPrimaryDark">#05070F</item>
         <item name="android:colorAccent">#2DD4BF</item>
+        <item name="android:colorControlActivated">#2DD4BF</item>
         <item name="android:windowBackground">@color/night</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

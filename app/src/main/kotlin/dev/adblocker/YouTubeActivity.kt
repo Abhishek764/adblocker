@@ -75,16 +75,13 @@ class YouTubeActivity : Activity() {
                 if (!earlyScript) view.evaluateJavascript(script, null)
             }
 
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val host = request.url.host ?: return true
-                if (isYouTubeHost(host) || host.endsWith(".google.com") || host == "google.com") return false
-                // Everything else opens in the user's browser, not inside this script-enabled WebView.
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, request.url))
-                } catch (_: ActivityNotFoundException) {
-                }
-                return true
-            }
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                keepOrOpenExternally(request.url)
+
+            // Android 5-6 only call this older variant.
+            @Deprecated("Deprecated in Java")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
+                keepOrOpenExternally(Uri.parse(url))
         }
 
         web.webChromeClient = object : WebChromeClient() {
@@ -122,6 +119,8 @@ class YouTubeActivity : Activity() {
         web.loadUrl(targetUrl(intent))
     }
 
+    // Android 13+ registers an OnBackInvokedCallback in onCreate; this path is for Android 5-12.
+    @SuppressLint("GestureBackNavigation")
     @Deprecated("Used below Android 13")
     override fun onBackPressed() = handleBack()
 
@@ -148,6 +147,20 @@ class YouTubeActivity : Activity() {
     override fun onDestroy() {
         web.destroy()
         super.onDestroy()
+    }
+
+    /** YouTube and Google sign-in pages stay here; everything else opens in the user's browser. */
+    private fun keepOrOpenExternally(url: Uri): Boolean {
+        val host = url.host ?: return true
+        val scheme = url.scheme?.lowercase()
+        // Only plain web links leave the player; intent:, tel:, market: and app schemes are dropped.
+        if (scheme != "https" && scheme != "http") return true
+        if (isYouTubeHost(host) || host.endsWith(".google.com") || host == "google.com") return false
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, url))
+        } catch (_: ActivityNotFoundException) {
+        }
+        return true
     }
 
     /** Ad and ad-tracking requests inside the player. */

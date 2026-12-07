@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon for Android 5.0-7.1 (8.0+ uses the adaptive icon in mipmap-anydpi-v26).
+     Shape gradient, not a vector gradient: vector gradients need Android 7.0. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="315"
+                android:centerColor="#FF0EA5E9"
+                android:endColor="#FF1D4ED8"
+                android:startColor="#FF14B8A6" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

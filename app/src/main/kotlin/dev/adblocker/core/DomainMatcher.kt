@@ -16,6 +16,10 @@ class DomainMatcher private constructor(
     val blockedCount: Int get() = blocked.size
     val allowedCount: Int get() = allowed.size
 
+    /** Sorted, unique hashes, exposed for [MatcherCache]. Callers must not modify them. */
+    internal val blockedHashes: LongArray get() = blocked
+    internal val allowedHashes: LongArray get() = allowed
+
     fun isBlocked(domain: String): Boolean {
         val d = normalize(domain) ?: return false
         return !matches(allowed, d) && matches(blocked, d)
@@ -52,6 +56,9 @@ class DomainMatcher private constructor(
 
     companion object {
         val EMPTY = DomainMatcher(LongArray(0), LongArray(0))
+
+        /** Rebuilds a matcher from hashes that are already sorted and unique (as [MatcherCache] stores them). */
+        internal fun fromSortedHashes(blocked: LongArray, allowed: LongArray) = DomainMatcher(blocked, allowed)
 
         // FNV-1a 64-bit
         private const val FNV_OFFSET = -0x340d631b7bdddcdbL // 0xcbf29ce484222325

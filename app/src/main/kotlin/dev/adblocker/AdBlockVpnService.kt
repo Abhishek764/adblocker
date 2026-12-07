@@ -140,7 +140,7 @@ class AdBlockVpnService : VpnService() {
             .addRoute(VPN_DNS, 32)
             .setMtu(MTU)
             .setConfigureIntent(
-                PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
+                PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), IMMUTABLE),
             )
         if (prefs.blockDnsBypass) BYPASS_DNS_IPS.forEach { builder.addRoute(it, 32) }
         // Our own traffic (list downloads, upstream DNS) and apps the user excluded never enter the tunnel.
@@ -197,7 +197,12 @@ class AdBlockVpnService : VpnService() {
         ticker?.shutdownNow()
         ticker = null
         saveStats()
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (Build.VERSION.SDK_INT >= 24) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
     }
 
     // ---- packet loop ----
@@ -313,7 +318,7 @@ class AdBlockVpnService : VpnService() {
     private fun ownerUid(udp: UdpPacket): Int {
         if (Build.VERSION.SDK_INT < 29) return -1
         return try {
-            getSystemService(ConnectivityManager::class.java).getConnectionOwnerUid(
+            (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).getConnectionOwnerUid(
                 OsConstants.IPPROTO_UDP,
                 InetSocketAddress(InetAddress.getByAddress(udp.srcIp), udp.srcPort),
                 InetSocketAddress(InetAddress.getByAddress(udp.dstIp), udp.dstPort),
@@ -344,32 +349,48 @@ class AdBlockVpnService : VpnService() {
     }
 
     private fun buildNotification(): Notification {
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), IMMUTABLE)
         val stop = PendingIntent.getService(
-            this, 1, Intent(this, AdBlockVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
+            this, 1, Intent(this, AdBlockVpnService::class.java).setAction(ACTION_STOP), IMMUTABLE,
         )
         val blocked = QueryLog.blocked.get()
         val text = if (blocked > 0) getString(R.string.notif_text_count, blocked) else getString(R.string.notif_text)
-        return Notification.Builder(this, CHANNEL)
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(this, CHANNEL)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
+        }
+        val stopAction = if (Build.VERSION.SDK_INT >= 23) {
+            Notification.Action.Builder(null as Icon?, getString(R.string.stop), stop).build()
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Action.Builder(0, getString(R.string.stop), stop).build()
+        }
+        return builder
             .setSmallIcon(R.drawable.ic_shield)
             .setContentTitle(getString(R.string.notif_title))
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(Notification.Action.Builder(null as Icon?, getString(R.string.stop), stop).build())
+            .addAction(stopAction)
             .build()
     }
 
+    private fun notifications() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
     private fun updateNotification() {
         if (!isRunning) return
-        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification())
+        notifications().notify(NOTIF_ID, buildNotification())
     }
 
     private fun startForegroundCompat() {
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW),
-        )
+        if (Build.VERSION.SDK_INT >= 26) {
+            notifications().createNotificationChannel(
+                NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW),
+            )
+        }
         val n = buildNotification()
         if (Build.VERSION.SDK_INT >= 34) {
             // systemExempted is the type meant for VPN apps; fall back if this device refuses it.
@@ -417,8 +438,12 @@ class AdBlockVpnService : VpnService() {
         var isRunning = false
             private set
 
+        /** FLAG_IMMUTABLE exists from Android 6; older versions ignore unknown flags but lint doesn't. */
+        private val IMMUTABLE = if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
+
         fun start(ctx: Context) {
-            ctx.startForegroundService(Intent(ctx, AdBlockVpnService::class.java).setAction(ACTION_START))
+            val intent = Intent(ctx, AdBlockVpnService::class.java).setAction(ACTION_START)
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent) else ctx.startService(intent)
         }
 
         fun stop(ctx: Context) {

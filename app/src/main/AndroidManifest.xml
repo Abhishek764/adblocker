@@ -20,6 +20,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
@@ -59,11 +60,14 @@
             </intent-filter>
         </activity>
 
+        <!-- systemExempted is the type for VPN apps; on devices that refuse it the service
+             falls back to specialUse at runtime (AdBlockVpnService.startForegroundCompat). -->
         <service
             android:name=".AdBlockVpnService"
             android:exported="false"
             android:foregroundServiceType="systemExempted|specialUse"
-            android:permission="android.permission.BIND_VPN_SERVICE">
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            tools:ignore="ForegroundServicePermission">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
